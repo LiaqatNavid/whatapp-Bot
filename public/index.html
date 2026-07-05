@@ -1,0 +1,3058 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Small Business Solution - Bot Dashboard</title>
+        <!-- Fonts -->
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <!-- FontAwesome for Icons -->
+        <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        />
+        <!-- SheetJS Excel Parser -->
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+        <style>
+            :root {
+                --bg-color: #0b0f17;
+                --card-bg: rgba(17, 24, 39, 0.7);
+                --card-border: rgba(255, 255, 255, 0.08);
+                --accent-green: #10b981;
+                --accent-green-glow: rgba(16, 185, 129, 0.2);
+                --accent-gold: #f59e0b;
+                --accent-gold-glow: rgba(245, 158, 11, 0.15);
+                --text-main: #f3f4f6;
+                --text-muted: #9ca3af;
+                --danger: #ef4444;
+                --danger-glow: rgba(239, 68, 68, 0.15);
+                --bubble-sent: #056162;
+                --input-bg: rgba(7, 10, 17, 0.6);
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                font-family: 'Inter', sans-serif;
+                background-color: var(--bg-color);
+                color: var(--text-main);
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                background-image:
+                    radial-gradient(
+                        circle at 10% 20%,
+                        rgba(16, 185, 129, 0.05) 0%,
+                        transparent 40%
+                    ),
+                    radial-gradient(
+                        circle at 90% 80%,
+                        rgba(245, 158, 11, 0.05) 0%,
+                        transparent 40%
+                    );
+                overflow-x: hidden;
+            }
+
+            h1,
+            h2,
+            h3,
+            h4 {
+                font-family: 'Outfit', sans-serif;
+            }
+
+            .container {
+                max-width: 1250px;
+                width: 100%;
+                margin: 0 auto;
+                padding: 2rem 1.5rem;
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                gap: 2rem;
+            }
+
+            /* Header styling */
+            header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding-bottom: 1.5rem;
+                border-bottom: 1px solid var(--card-border);
+                flex-wrap: wrap;
+                gap: 1.5rem;
+            }
+
+            .logo-area {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+            }
+
+            .logo-icon {
+                font-size: 2.2rem;
+                color: var(--accent-green);
+                filter: drop-shadow(0 0 10px var(--accent-green));
+            }
+
+            .logo-text h1 {
+                font-size: 1.8rem;
+                font-weight: 800;
+                background: linear-gradient(
+                    135deg,
+                    #ffffff 40%,
+                    var(--accent-green) 100%
+                );
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+
+            .logo-text p {
+                font-size: 0.85rem;
+                color: var(--text-muted);
+                letter-spacing: 1px;
+                text-transform: uppercase;
+            }
+
+            .header-controls {
+                display: flex;
+                align-items: center;
+                gap: 1.5rem;
+                flex-wrap: wrap;
+            }
+
+            /* Activity Ticker Widget */
+            .activity-widget {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                font-size: 0.85rem;
+                background: rgba(255, 255, 255, 0.02);
+                border: 1px solid var(--card-border);
+                padding: 0.5rem 1rem;
+                border-radius: 8px;
+                color: var(--text-muted);
+            }
+
+            .activity-widget span strong {
+                color: var(--text-main);
+            }
+
+            .activity-pulse {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background-color: var(--accent-green);
+                display: inline-block;
+                box-shadow: 0 0 8px var(--accent-green);
+                animation: pulse-green 1.5s infinite;
+            }
+
+            /* Status indicator badge */
+            .status-badge {
+                display: flex;
+                align-items: center;
+                gap: 0.6rem;
+                padding: 0.5rem 1rem;
+                border-radius: 50px;
+                background: rgba(255, 255, 255, 0.03);
+                border: 1px solid var(--card-border);
+                font-size: 0.85rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+            .status-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                display: inline-block;
+            }
+
+            .status-disconnected {
+                border-color: var(--danger);
+                color: var(--danger);
+                box-shadow: 0 0 10px var(--danger-glow);
+            }
+            .status-disconnected .status-dot {
+                background-color: var(--danger);
+                box-shadow: 0 0 8px var(--danger);
+            }
+
+            .status-connecting {
+                border-color: var(--accent-gold);
+                color: var(--accent-gold);
+                box-shadow: 0 0 10px var(--accent-gold-glow);
+            }
+            .status-connecting .status-dot {
+                background-color: var(--accent-gold);
+                animation: pulse 1.5s infinite;
+            }
+
+            .status-qr {
+                border-color: var(--accent-gold);
+                color: var(--accent-gold);
+                box-shadow: 0 0 10px var(--accent-gold-glow);
+            }
+            .status-qr .status-dot {
+                background-color: var(--accent-gold);
+                animation: pulse 1.5s infinite;
+            }
+
+            .status-authenticated {
+                border-color: var(--accent-green);
+                color: var(--accent-green);
+                box-shadow: 0 0 10px var(--accent-green-glow);
+            }
+            .status-authenticated .status-dot {
+                background-color: var(--accent-green);
+            }
+
+            .status-ready {
+                border-color: var(--accent-green);
+                color: var(--accent-green);
+                box-shadow: 0 0 10px var(--accent-green-glow);
+            }
+            .status-ready .status-dot {
+                background-color: var(--accent-green);
+            }
+
+            /* Main Dashboard Grid */
+            .dashboard-grid {
+                display: grid;
+                grid-template-columns: 1.1fr 1.9fr;
+                gap: 2rem;
+            }
+
+            @media (max-width: 950px) {
+                .dashboard-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            .full-width-card {
+                grid-column: span 2;
+            }
+
+            @media (max-width: 950px) {
+                .full-width-card {
+                    grid-column: span 1;
+                }
+            }
+
+            /* Glassmorphic card system */
+            .card {
+                background: var(--card-bg);
+                border: 1px solid var(--card-border);
+                border-radius: 16px;
+                padding: 1.8rem;
+                backdrop-filter: blur(12px);
+                box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+                display: flex;
+                flex-direction: column;
+                gap: 1.5rem;
+                transition: border-color 0.3s ease;
+            }
+
+            .card:hover {
+                border-color: rgba(255, 255, 255, 0.12);
+            }
+
+            .card-title {
+                font-size: 1.25rem;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+                border-bottom: 1px solid var(--card-border);
+                padding-bottom: 0.8rem;
+                justify-content: space-between;
+            }
+
+            .card-title .title-left {
+                display: flex;
+                align-items: center;
+                gap: 0.75rem;
+            }
+
+            .card-title i {
+                color: var(--accent-green);
+            }
+
+            /* Connection / QR Panel */
+            .connection-content {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 320px;
+                text-align: center;
+                gap: 1.5rem;
+            }
+
+            .loader-ring {
+                display: inline-block;
+                width: 50px;
+                height: 50px;
+                border: 3px solid rgba(255, 255, 255, 0.05);
+                border-radius: 50%;
+                border-top-color: var(--accent-green);
+                animation: spin 1s ease-in-out infinite;
+            }
+
+            .qr-image-container {
+                padding: 12px;
+                background: white;
+                border-radius: 12px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+                display: inline-block;
+            }
+
+            .qr-image-container img {
+                display: block;
+                max-width: 100%;
+                height: auto;
+            }
+
+            .qr-instruction {
+                font-size: 0.85rem;
+                color: var(--text-muted);
+                line-height: 1.5;
+                max-width: 280px;
+            }
+
+            .qr-instruction ol {
+                text-align: left;
+                margin-top: 0.5rem;
+                padding-left: 1.2rem;
+            }
+
+            /* Connected User Profile Card */
+            .user-profile {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 1rem;
+                width: 100%;
+            }
+
+            .avatar-circle {
+                width: 80px;
+                height: 80px;
+                border-radius: 50%;
+                background: linear-gradient(
+                    135deg,
+                    var(--accent-green) 0%,
+                    #064e3b 100%
+                );
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 2.2rem;
+                color: white;
+                font-weight: 700;
+                box-shadow: 0 0 20px var(--accent-green-glow);
+            }
+
+            .user-details {
+                text-align: center;
+            }
+
+            .user-name {
+                font-size: 1.3rem;
+                font-weight: 700;
+                color: var(--text-main);
+            }
+
+            .user-phone {
+                font-size: 0.95rem;
+                color: var(--accent-green);
+                margin-top: 0.2rem;
+                font-weight: 500;
+            }
+
+            .user-platform {
+                font-size: 0.75rem;
+                background: rgba(255, 255, 255, 0.05);
+                padding: 0.25rem 0.6rem;
+                border-radius: 50px;
+                color: var(--text-muted);
+                display: inline-block;
+                margin-top: 0.5rem;
+                text-transform: uppercase;
+            }
+
+            /* Buttons */
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.5rem;
+                padding: 0.6rem 1.2rem;
+                border-radius: 8px;
+                font-weight: 600;
+                font-size: 0.85rem;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                border: none;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+            .btn-sm {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.75rem;
+                border-radius: 6px;
+            }
+
+            .btn-danger {
+                background: linear-gradient(
+                    135deg,
+                    var(--danger) 0%,
+                    #b91c1c 100%
+                );
+                color: white;
+                box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+            }
+
+            .btn-danger:hover {
+                opacity: 0.9;
+                transform: translateY(-1px);
+            }
+
+            .btn-primary {
+                background: linear-gradient(
+                    135deg,
+                    var(--accent-green) 0%,
+                    #047857 100%
+                );
+                color: white;
+                box-shadow: 0 4px 12px var(--accent-green-glow);
+            }
+
+            .btn-primary:hover {
+                opacity: 0.9;
+                transform: translateY(-1px);
+            }
+
+            .btn-secondary {
+                background: rgba(255, 255, 255, 0.05);
+                color: var(--text-main);
+                border: 1px solid var(--card-border);
+            }
+
+            .btn-secondary:hover {
+                background: rgba(255, 255, 255, 0.1);
+            }
+
+            /* Live Activity Log Panel */
+            .logger-container {
+                display: flex;
+                flex-direction: column;
+                height: 480px;
+            }
+
+            .log-console {
+                background-color: rgba(7, 10, 17, 0.85);
+                border: 1px solid var(--card-border);
+                border-radius: 10px;
+                padding: 1rem;
+                font-family: 'Courier New', Courier, monospace;
+                font-size: 0.85rem;
+                color: #34d399;
+                overflow-y: auto;
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                gap: 0.6rem;
+                box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
+            }
+
+            .log-entry {
+                display: flex;
+                flex-direction: column;
+                border-left: 2px solid var(--accent-green);
+                padding-left: 0.8rem;
+                animation: slideIn 0.3s ease-out;
+            }
+
+            .log-header {
+                display: flex;
+                justify-content: space-between;
+                color: var(--text-muted);
+                font-size: 0.75rem;
+                margin-bottom: 0.2rem;
+            }
+
+            .log-sender {
+                color: var(--accent-gold);
+                font-weight: bold;
+            }
+
+            .log-message {
+                color: var(--text-main);
+                word-break: break-word;
+            }
+
+            .log-response {
+                color: #6ee7b7;
+                font-weight: 500;
+                margin-top: 0.2rem;
+                display: flex;
+                align-items: center;
+                gap: 0.4rem;
+            }
+
+            .log-response::before {
+                content: '↳ Bot:';
+                color: var(--accent-green);
+                font-weight: bold;
+            }
+
+            .empty-log {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                height: 100%;
+                color: var(--text-muted);
+                font-style: italic;
+                gap: 0.5rem;
+            }
+
+            /* Leads list Table card */
+            .leads-table-container {
+                width: 100%;
+                overflow-x: auto;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                text-align: left;
+                font-size: 0.9rem;
+            }
+
+            th,
+            td {
+                padding: 0.75rem 1rem;
+                border-bottom: 1px solid var(--card-border);
+            }
+
+            th {
+                color: var(--text-muted);
+                font-weight: 600;
+                font-size: 0.8rem;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+            td {
+                color: var(--text-main);
+            }
+
+            tr:hover td {
+                background: rgba(255, 255, 255, 0.01);
+            }
+
+            .badge-lead {
+                background: var(--accent-green-glow);
+                color: var(--accent-green);
+                padding: 0.25rem 0.5rem;
+                border-radius: 4px;
+                font-weight: bold;
+                font-size: 0.85rem;
+                font-family: monospace;
+            }
+
+            /* Menu Config Editor layout */
+            .menu-editor-layout {
+                display: grid;
+                grid-template-columns: 1fr 1.2fr 1fr;
+                gap: 1.5rem;
+            }
+
+            @media (max-width: 1000px) {
+                .menu-editor-layout {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            /* Options list column */
+            .editor-list {
+                display: flex;
+                flex-direction: column;
+                gap: 0.75rem;
+                max-height: 480px;
+                overflow-y: auto;
+                border-right: 1px solid var(--card-border);
+                padding-right: 1rem;
+            }
+
+            @media (max-width: 1000px) {
+                .editor-list {
+                    border-right: none;
+                    padding-right: 0;
+                }
+            }
+
+            .editor-list-item {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0.8rem 1rem;
+                background: rgba(255, 255, 255, 0.02);
+                border: 1px solid var(--card-border);
+                border-radius: 8px;
+                cursor: pointer;
+                transition: all 0.3s ease;
+            }
+
+            .editor-list-item:hover,
+            .editor-list-item.active {
+                border-color: var(--accent-green);
+                background: rgba(16, 185, 129, 0.05);
+            }
+
+            .editor-list-item .item-details {
+                display: flex;
+                flex-direction: column;
+                gap: 0.2rem;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .editor-list-item .item-title {
+                font-weight: 600;
+                font-size: 0.9rem;
+                color: var(--text-main);
+            }
+
+            .editor-list-item .item-desc {
+                font-size: 0.75rem;
+                color: var(--text-muted);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .item-badge {
+                background: rgba(255, 255, 255, 0.05);
+                color: var(--text-muted);
+                padding: 0.15rem 0.4rem;
+                border-radius: 4px;
+                font-size: 0.7rem;
+                font-weight: bold;
+            }
+
+            /* Form styling */
+            .editor-form {
+                display: flex;
+                flex-direction: column;
+                gap: 1.2rem;
+                padding-right: 1rem;
+                border-right: 1px solid var(--card-border);
+            }
+
+            @media (max-width: 1000px) {
+                .editor-form {
+                    border-right: none;
+                    padding-right: 0;
+                }
+            }
+
+            .form-group {
+                display: flex;
+                flex-direction: column;
+                gap: 0.4rem;
+            }
+
+            .form-row {
+                display: grid;
+                grid-template-columns: 1fr 1.5fr;
+                gap: 1rem;
+            }
+
+            label {
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: var(--text-muted);
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+
+            input[type='text'],
+            textarea {
+                background: var(--input-bg);
+                border: 1px solid var(--card-border);
+                border-radius: 6px;
+                padding: 0.6rem;
+                color: var(--text-main);
+                font-family: inherit;
+                font-size: 0.85rem;
+                outline: none;
+                transition: all 0.3s ease;
+            }
+
+            input[type='text']:focus,
+            textarea:focus {
+                border-color: var(--accent-green);
+                box-shadow: 0 0 8px var(--accent-green-glow);
+            }
+
+            textarea {
+                resize: vertical;
+                min-height: 120px;
+            }
+
+            .form-actions {
+                display: flex;
+                gap: 1rem;
+                margin-top: 0.5rem;
+            }
+
+            /* WhatsApp Message Preview Bubble */
+            .whatsapp-preview-container {
+                display: flex;
+                flex-direction: column;
+                gap: 0.8rem;
+            }
+
+            .preview-label {
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: var(--text-muted);
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                display: flex;
+                align-items: center;
+                gap: 0.4rem;
+            }
+
+            .whatsapp-chat-preview {
+                background: #0d141b;
+                background-image: radial-gradient(
+                    rgba(255, 255, 255, 0.05) 1px,
+                    transparent 0
+                );
+                background-size: 20px 20px;
+                border-radius: 12px;
+                padding: 1.5rem 1rem;
+                min-height: 380px;
+                max-height: 480px;
+                overflow-y: auto;
+                border: 1px solid var(--card-border);
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .chat-bubble {
+                max-width: 85%;
+                padding: 0.6rem 0.8rem;
+                border-radius: 8px;
+                font-size: 0.85rem;
+                line-height: 1.4;
+                color: #e9edef;
+                position: relative;
+                word-break: break-word;
+                white-space: pre-wrap;
+            }
+
+            .bubble-incoming {
+                background-color: #202c33;
+                align-self: flex-start;
+                border-top-left-radius: 0;
+            }
+
+            .bubble-outgoing {
+                background-color: var(--bubble-sent);
+                align-self: flex-end;
+                border-top-right-radius: 0;
+            }
+
+            .chat-bubble strong {
+                font-weight: bold;
+                color: white;
+            }
+
+            /* Footer styling */
+            footer {
+                text-align: center;
+                padding: 2rem;
+                color: var(--text-muted);
+                font-size: 0.8rem;
+                border-top: 1px solid var(--card-border);
+                margin-top: auto;
+            }
+
+            /* Animations */
+            @keyframes pulse {
+                0% {
+                    transform: scale(0.95);
+                    opacity: 0.5;
+                }
+                50% {
+                    transform: scale(1.05);
+                    opacity: 1;
+                }
+                100% {
+                    transform: scale(0.95);
+                    opacity: 0.5;
+                }
+            }
+
+            @keyframes pulse-green {
+                0% {
+                    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+                }
+                70% {
+                    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+                }
+                100% {
+                    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+                }
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            /* Triggers Manager Styling */
+            .triggers-manager-content {
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .triggers-info {
+                font-size: 0.82rem;
+                color: var(--text-muted);
+                line-height: 1.4;
+            }
+
+            .triggers-list {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+                min-height: 70px;
+                padding: 0.75rem;
+                background: var(--input-bg);
+                border: 1px solid var(--card-border);
+                border-radius: 8px;
+                max-height: 140px;
+                overflow-y: auto;
+            }
+
+            .trigger-tag {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.4rem;
+                background: rgba(16, 185, 129, 0.15);
+                color: var(--accent-green);
+                border: 1px solid rgba(16, 185, 129, 0.3);
+                padding: 0.3rem 0.6rem;
+                border-radius: 6px;
+                font-size: 0.8rem;
+                font-weight: 500;
+                transition: all 0.2s ease;
+            }
+
+            .trigger-tag:hover {
+                border-color: var(--accent-green);
+                background: rgba(16, 185, 129, 0.25);
+            }
+
+            .trigger-tag .btn-remove-trigger {
+                cursor: pointer;
+                color: var(--text-muted);
+                font-size: 0.75rem;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: color 0.2s ease;
+            }
+
+            .trigger-tag .btn-remove-trigger:hover {
+                color: var(--danger);
+            }
+
+            .trigger-input-group {
+                display: flex;
+                gap: 0.5rem;
+            }
+
+            .trigger-input-group input {
+                flex: 1;
+                background: var(--input-bg);
+                border: 1px solid var(--card-border);
+                border-radius: 6px;
+                padding: 0.6rem;
+                color: var(--text-main);
+                font-size: 0.85rem;
+                outline: none;
+                transition: all 0.3s ease;
+            }
+
+            /* Navigation Tabs Styling */
+            .nav-tabs {
+                display: flex;
+                gap: 1rem;
+                margin-top: 1rem;
+                margin-bottom: 1rem;
+                border-bottom: 1px solid var(--card-border);
+                padding-bottom: 0.5rem;
+            }
+
+            .nav-tab {
+                background: none;
+                border: none;
+                color: var(--text-muted);
+                font-family: 'Outfit', sans-serif;
+                font-size: 1.05rem;
+                font-weight: 600;
+                padding: 0.6rem 1.2rem;
+                cursor: pointer;
+                position: relative;
+                transition: all 0.3s ease;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .nav-tab:hover {
+                color: var(--text-main);
+            }
+
+            .nav-tab.active {
+                color: var(--accent-green);
+                text-shadow: 0 0 10px var(--accent-green-glow);
+            }
+
+            .nav-tab.active::after {
+                content: '';
+                position: absolute;
+                bottom: -0.6rem;
+                left: 0;
+                right: 0;
+                height: 3px;
+                background: var(--accent-green);
+                box-shadow: 0 0 8px var(--accent-green);
+                border-radius: 50px;
+            }
+
+            /* View Content Styling */
+            .view-content {
+                display: none;
+                animation: fadeIn 0.4s ease-out;
+            }
+
+            .view-content.active {
+                display: flex;
+                flex-direction: column;
+                gap: 2rem;
+            }
+
+            /* Bulk Uploader Styling */
+            .upload-zone {
+                border: 2px dashed var(--card-border);
+                border-radius: 12px;
+                padding: 2.5rem 1.5rem;
+                text-align: center;
+                cursor: pointer;
+                background: rgba(255, 255, 255, 0.01);
+                transition: all 0.3s ease;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 0.8rem;
+            }
+
+            .upload-zone:hover,
+            .upload-zone.dragover {
+                border-color: var(--accent-green);
+                background: rgba(16, 185, 129, 0.03);
+            }
+
+            .upload-icon {
+                font-size: 2.5rem;
+                color: var(--accent-green);
+                filter: drop-shadow(0 0 8px var(--accent-green-glow));
+            }
+
+            .file-info-badge {
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid var(--card-border);
+                padding: 0.4rem 0.8rem;
+                border-radius: 6px;
+                font-size: 0.8rem;
+                color: var(--accent-gold);
+                display: inline-flex;
+                align-items: center;
+                gap: 0.4rem;
+            }
+
+            /* Progress Bar Styling */
+            .progress-container {
+                display: flex;
+                flex-direction: column;
+                gap: 0.6rem;
+            }
+
+            .progress-stats {
+                display: flex;
+                justify-content: space-between;
+                font-size: 0.9rem;
+                font-weight: 600;
+            }
+
+            .progress-bar-bg {
+                height: 10px;
+                background: rgba(255, 255, 255, 0.05);
+                border-radius: 50px;
+                overflow: hidden;
+                border: 1px solid var(--card-border);
+            }
+
+            .progress-bar-fill {
+                height: 100%;
+                width: 0%;
+                background: linear-gradient(
+                    90deg,
+                    var(--accent-green) 0%,
+                    #047857 100%
+                );
+                box-shadow: 0 0 10px var(--accent-green-glow);
+                transition: width 0.3s ease;
+                border-radius: 50px;
+            }
+
+            /* Bulk Stats Grid */
+            .bulk-stats-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 1rem;
+            }
+
+            .stat-card {
+                background: rgba(255, 255, 255, 0.02);
+                border: 1px solid var(--card-border);
+                padding: 0.8rem;
+                border-radius: 8px;
+                text-align: center;
+            }
+
+            .stat-card .stat-label {
+                font-size: 0.75rem;
+                color: var(--text-muted);
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                margin-bottom: 0.2rem;
+            }
+
+            .stat-card .stat-value {
+                font-size: 1.4rem;
+                font-weight: 700;
+                font-family: 'Outfit', sans-serif;
+            }
+
+            .stat-success {
+                color: var(--accent-green);
+            }
+            .stat-fail {
+                color: var(--danger);
+            }
+            .stat-total {
+                color: var(--text-main);
+            }
+
+            /* Delay control slider */
+            .slider-group {
+                display: flex;
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .slider-header {
+                display: flex;
+                justify-content: space-between;
+                font-size: 0.8rem;
+                font-weight: 600;
+                color: var(--text-muted);
+            }
+
+            input[type='range'] {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 100%;
+                height: 6px;
+                background: rgba(255, 255, 255, 0.05);
+                border-radius: 50px;
+                outline: none;
+                border: 1px solid var(--card-border);
+            }
+
+            input[type='range']::-webkit-slider-thumb {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 16px;
+                height: 16px;
+                border-radius: 50%;
+                background: var(--accent-green);
+                cursor: pointer;
+                box-shadow: 0 0 8px var(--accent-green);
+                transition: transform 0.1s ease;
+            }
+
+            input[type='range']::-webkit-slider-thumb:hover {
+                transform: scale(1.2);
+            }
+
+            /* Warning banner */
+            .warning-banner {
+                background: rgba(245, 158, 11, 0.07);
+                border: 1px solid rgba(245, 158, 11, 0.2);
+                padding: 0.75rem 1rem;
+                border-radius: 8px;
+                font-size: 0.8rem;
+                color: var(--accent-gold);
+                display: flex;
+                gap: 0.6rem;
+                line-height: 1.4;
+            }
+
+            .warning-banner i {
+                margin-top: 0.1rem;
+            }
+
+            /* Log console additions */
+            .log-console-bulk {
+                height: 380px !important;
+            }
+
+            /* Custom Scrollbar for Log Console */
+            .log-console::-webkit-scrollbar {
+                width: 8px;
+                height: 8px;
+            }
+
+            .log-console::-webkit-scrollbar-track {
+                background: rgba(0, 0, 0, 0.2);
+                border-radius: 4px;
+            }
+
+            .log-console::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.1);
+                border-radius: 4px;
+                border: 1px solid rgba(255, 255, 255, 0.05);
+            }
+
+            .log-console::-webkit-scrollbar-thumb:hover {
+                background: rgba(255, 255, 255, 0.2);
+            }
+
+            /* Log Filter Buttons Styling */
+            .log-filters {
+                display: flex;
+                gap: 0.5rem;
+                margin-bottom: 0.8rem;
+                background: rgba(255, 255, 255, 0.02);
+                padding: 0.3rem;
+                border-radius: 8px;
+                border: 1px solid var(--card-border);
+                width: fit-content;
+            }
+
+            .btn-filter {
+                background: none;
+                border: none;
+                color: var(--text-muted);
+                padding: 0.4rem 0.8rem;
+                border-radius: 6px;
+                font-family: 'Outfit', sans-serif;
+                font-size: 0.8rem;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                display: flex;
+                align-items: center;
+                gap: 0.4rem;
+            }
+
+            .btn-filter:hover {
+                color: var(--text-main);
+                background: rgba(255, 255, 255, 0.03);
+            }
+
+            .btn-filter.active {
+                color: var(--text-main);
+                background: rgba(255, 255, 255, 0.08);
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            }
+
+            /* Sent timer countdown widget style */
+            .eta-timer-widget {
+                background: rgba(16, 185, 129, 0.06);
+                border: 1px dashed rgba(16, 185, 129, 0.3);
+                border-radius: 8px;
+                padding: 0.6rem 1rem;
+                font-size: 0.85rem;
+                color: var(--accent-green);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-weight: 600;
+                margin-top: 0.5rem;
+                text-shadow: 0 0 8px var(--accent-green-glow);
+            }
+
+            .eta-timer-widget.paused {
+                background: rgba(245, 158, 11, 0.06);
+                border-color: rgba(245, 158, 11, 0.3);
+                color: var(--accent-gold);
+                text-shadow: none;
+            }
+
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(8px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <!-- Header -->
+            <header>
+                <div class="logo-area">
+                    <i class="fa-brands fa-whatsapp logo-icon"></i>
+                    <div class="logo-text">
+                        <h1>Small Business Solution</h1>
+                        <p>WhatsApp Bot Admin Control Panel</p>
+                    </div>
+                </div>
+
+                <div class="header-controls">
+                    <!-- Activity status bar -->
+                    <div class="activity-widget">
+                        <span class="activity-pulse"></span>
+                        <span
+                            >Activity:
+                            <strong id="activity-text">Offline</strong></span
+                        >
+                    </div>
+
+                    <!-- Connection status badge -->
+                    <div
+                        id="status-badge"
+                        class="status-badge status-disconnected"
+                    >
+                        <span class="status-dot"></span>
+                        <span id="status-text">Disconnected</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Navigation Tabs -->
+            <div class="nav-tabs">
+                <button class="nav-tab active" id="tab-chatbot">
+                    <i class="fa-solid fa-comments"></i> Menu-wise Conversation
+                </button>
+                <button class="nav-tab" id="tab-bulk">
+                    <i class="fa-solid fa-paper-plane"></i> Bulk Message Sending
+                </button>
+            </div>
+
+            <!-- Chatbot View Content -->
+            <div id="view-chatbot" class="view-content active">
+                <div class="dashboard-grid">
+                    <div
+                        style="display: flex; flex-direction: column; gap: 2rem"
+                    >
+                        <!-- Connection Control Card -->
+                        <div class="card">
+                            <div class="card-title">
+                                <div class="title-left">
+                                    <i class="fa-solid fa-link"></i>
+                                    <h2>Connection Manager</h2>
+                                </div>
+                            </div>
+
+                            <div
+                                class="connection-content"
+                                id="connection-content"
+                            >
+                                <!-- Disconnected / Loading state -->
+                                <div
+                                    id="connecting-state"
+                                    style="display: none"
+                                >
+                                    <div class="loader-ring"></div>
+                                    <p
+                                        style="
+                                            margin-top: 1rem;
+                                            color: var(--text-muted);
+                                        "
+                                    >
+                                        Initializing WhatsApp Web client...
+                                    </p>
+                                </div>
+
+                                <!-- QR Code display -->
+                                <div
+                                    id="qr-state"
+                                    style="display: none; width: 100%"
+                                >
+                                    <div class="qr-image-container">
+                                        <img
+                                            id="qr-image"
+                                            src=""
+                                            alt="WhatsApp QR Code"
+                                        />
+                                    </div>
+                                    <div class="qr-instruction">
+                                        <p>
+                                            <strong
+                                                >Scan QR Code to login:</strong
+                                            >
+                                        </p>
+                                        <ol>
+                                            <li>
+                                                Open WhatsApp on your mobile
+                                                phone
+                                            </li>
+                                            <li>
+                                                Select
+                                                <strong>Linked Devices</strong>
+                                                and tap
+                                                <strong>Link a Device</strong>
+                                            </li>
+                                            <li>
+                                                Point your phone camera to this
+                                                screen to scan the QR code
+                                            </li>
+                                        </ol>
+                                    </div>
+                                </div>
+
+                                <!-- Logged In / Ready Profile -->
+                                <div
+                                    id="ready-state"
+                                    style="display: none; width: 100%"
+                                >
+                                    <div class="user-profile">
+                                        <div
+                                            class="avatar-circle"
+                                            id="avatar-initials"
+                                        >
+                                            S
+                                        </div>
+                                        <div class="user-details">
+                                            <div
+                                                class="user-name"
+                                                id="user-name"
+                                            >
+                                                Loading...
+                                            </div>
+                                            <div
+                                                class="user-phone"
+                                                id="user-phone"
+                                            >
+                                                Loading...
+                                            </div>
+                                            <div
+                                                class="user-platform"
+                                                id="user-platform"
+                                            >
+                                                Web Browser
+                                            </div>
+                                        </div>
+                                        <button
+                                            class="btn btn-danger"
+                                            id="logout-btn"
+                                            style="
+                                                margin-top: 1.5rem;
+                                                width: 100%;
+                                            "
+                                        >
+                                            <i
+                                                class="fa-solid fa-power-off"
+                                            ></i>
+                                            Disconnect Bot
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Menu Triggers Card -->
+                        <div class="card">
+                            <div class="card-title">
+                                <div class="title-left">
+                                    <i class="fa-solid fa-tags"></i>
+                                    <h2>Welcome Menu Triggers</h2>
+                                </div>
+                            </div>
+                            <div class="triggers-manager-content">
+                                <p class="triggers-info">
+                                    Define keywords that will automatically
+                                    trigger the main welcome menu for users.
+                                </p>
+                                <div class="triggers-list" id="triggers-list">
+                                    <!-- Loaded dynamically -->
+                                </div>
+                                <div class="trigger-input-group">
+                                    <input
+                                        type="text"
+                                        id="new-trigger-input"
+                                        placeholder="New keyword... (e.g. hello)"
+                                    />
+                                    <button
+                                        class="btn btn-primary"
+                                        id="btn-add-trigger"
+                                    >
+                                        <i class="fa-solid fa-plus"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Logs / Activity Card -->
+                    <div class="card logger-container">
+                        <div class="card-title">
+                            <div class="title-left">
+                                <i class="fa-solid fa-terminal"></i>
+                                <h2>Live Bot Chat Activity</h2>
+                            </div>
+                        </div>
+
+                        <div class="log-console" id="log-console">
+                            <div class="empty-log" id="empty-log">
+                                <i class="fa-solid fa-spinner fa-spin"></i>
+                                Waiting for bot messages...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Custom Chatbot Menu Editor -->
+                    <div class="card full-width-card">
+                        <div class="card-title">
+                            <div class="title-left">
+                                <i class="fa-solid fa-edit"></i>
+                                <h2>Chatbot Menu Customizer & Editor</h2>
+                            </div>
+                            <button
+                                class="btn btn-primary btn-sm"
+                                id="btn-add-option"
+                            >
+                                <i class="fa-solid fa-plus"></i> Add Option
+                            </button>
+                        </div>
+
+                        <div class="menu-editor-layout">
+                            <!-- Left: Current Items List -->
+                            <div class="editor-list" id="editor-list">
+                                <!-- Loaded dynamically -->
+                            </div>
+
+                            <!-- Center: Form Fields -->
+                            <form
+                                class="editor-form"
+                                id="editor-form"
+                                onsubmit="event.preventDefault()"
+                            >
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="form-opt-id"
+                                            >Option Key</label
+                                        >
+                                        <input
+                                            type="text"
+                                            id="form-opt-id"
+                                            placeholder="e.g. 1"
+                                            required
+                                        />
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="form-opt-keyword"
+                                            >Trig. Keyword</label
+                                        >
+                                        <input
+                                            type="text"
+                                            id="form-opt-keyword"
+                                            placeholder="e.g. tax"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="form-opt-title"
+                                        >Option Title</label
+                                    >
+                                    <input
+                                        type="text"
+                                        id="form-opt-title"
+                                        placeholder="e.g. FBR TAX COMPLIANCE"
+                                        required
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="form-opt-subtitle"
+                                        >Short Description (Subtitle)</label
+                                    >
+                                    <input
+                                        type="text"
+                                        id="form-opt-subtitle"
+                                        placeholder="e.g. Filer & NTN services"
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="form-opt-reply"
+                                        >Auto-Reply Message Content</label
+                                    >
+                                    <textarea
+                                        id="form-opt-reply"
+                                        placeholder="Write detailed message..."
+                                        required
+                                    ></textarea>
+                                </div>
+
+                                <div class="form-actions">
+                                    <button
+                                        type="submit"
+                                        class="btn btn-primary"
+                                        id="btn-save-item"
+                                        style="flex: 1"
+                                    >
+                                        <i class="fa-solid fa-save"></i> Save
+                                        Option
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn btn-danger"
+                                        id="btn-delete-item"
+                                    >
+                                        <i class="fa-solid fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </form>
+
+                            <!-- Right: Live WhatsApp Bubble Preview -->
+                            <div class="whatsapp-preview-container">
+                                <div class="preview-label">
+                                    <i
+                                        class="fa-brands fa-whatsapp"
+                                        style="color: var(--accent-green)"
+                                    ></i>
+                                    Live Welcome Menu Preview
+                                </div>
+
+                                <div
+                                    class="whatsapp-chat-preview"
+                                    id="whatsapp-chat-preview"
+                                >
+                                    <div class="chat-bubble bubble-incoming">
+                                        menu
+                                    </div>
+                                    <div
+                                        class="chat-bubble bubble-outgoing"
+                                        id="preview-bubble-welcome"
+                                    >
+                                        <!-- Generated Dynamically -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Leads / Callback Requests Tracker -->
+                    <div class="card full-width-card">
+                        <div class="card-title">
+                            <div class="title-left">
+                                <i class="fa-solid fa-user-tag"></i>
+                                <h2>Contact Callback Leads Collected</h2>
+                            </div>
+                            <button
+                                class="btn btn-secondary btn-sm"
+                                id="clear-leads-btn"
+                            >
+                                <i class="fa-solid fa-trash-can"></i> Clear
+                                Leads
+                            </button>
+                        </div>
+
+                        <div class="leads-table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>Client Name</th>
+                                        <th>WhatsApp Number</th>
+                                        <th>Provided Contact No.</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="leads-table-body">
+                                    <!-- Populated dynamically -->
+                                    <tr>
+                                        <td
+                                            colspan="5"
+                                            style="
+                                                text-align: center;
+                                                color: var(--text-muted);
+                                                font-style: italic;
+                                            "
+                                        >
+                                            No callback requests collected yet.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <!-- End dashboard-grid -->
+            </div>
+            <!-- End view-chatbot -->
+
+            <!-- Bulk Message Sending View Content -->
+            <div id="view-bulk" class="view-content">
+                <div class="dashboard-grid">
+                    <!-- Left: Control panel -->
+                    <div
+                        style="display: flex; flex-direction: column; gap: 2rem"
+                    >
+                        <div class="card">
+                            <div class="card-title">
+                                <div class="title-left">
+                                    <i class="fa-solid fa-file-excel"></i>
+                                    <h2>Load Contacts List</h2>
+                                </div>
+                            </div>
+                            <div class="triggers-manager-content">
+                                <div class="upload-zone" id="upload-zone">
+                                    <i
+                                        class="fa-solid fa-cloud-upload-alt upload-icon"
+                                    ></i>
+                                    <p
+                                        class="triggers-info"
+                                        style="font-weight: 500"
+                                    >
+                                        Drag & drop your Excel, CSV, or Text
+                                        file here or click to browse
+                                    </p>
+                                    <p
+                                        class="triggers-info"
+                                        style="
+                                            font-size: 0.75rem;
+                                            color: var(--text-muted);
+                                        "
+                                    >
+                                        Supports .xlsx, .xls, .csv, and .txt
+                                        formats (one number per line)
+                                    </p>
+                                    <input
+                                        type="file"
+                                        id="excel-file-input"
+                                        accept=".xlsx, .xls, .csv, .txt"
+                                        style="display: none"
+                                    />
+                                </div>
+                                <div
+                                    id="excel-file-details"
+                                    style="
+                                        display: none;
+                                        display: flex;
+                                        flex-direction: column;
+                                        gap: 0.8rem;
+                                    "
+                                >
+                                    <div class="file-info-badge">
+                                        <i class="fa-solid fa-file-code"></i>
+                                        <span id="excel-file-name"
+                                            >file_name.xlsx</span
+                                        >
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="excel-column-select"
+                                            >Phone Number Column</label
+                                        >
+                                        <select
+                                            id="excel-column-select"
+                                            style="
+                                                background: var(--input-bg);
+                                                border: 1px solid
+                                                    var(--card-border);
+                                                border-radius: 6px;
+                                                padding: 0.6rem;
+                                                color: var(--text-main);
+                                                font-size: 0.85rem;
+                                                outline: none;
+                                            "
+                                        >
+                                            <!-- Dynamically populated options -->
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-title">
+                                <div class="title-left">
+                                    <i
+                                        class="fa-solid fa-envelope-open-text"
+                                    ></i>
+                                    <h2>Message Template</h2>
+                                </div>
+                            </div>
+                            <div class="triggers-manager-content">
+                                <div class="form-group">
+                                    <label for="bulk-message-template"
+                                        >Message Body</label
+                                    >
+                                    <textarea
+                                        id="bulk-message-template"
+                                        placeholder="Type your message here..."
+                                        style="min-height: 150px"
+                                    ></textarea>
+                                </div>
+
+                                <div
+                                    class="form-group"
+                                    style="margin-top: 1rem"
+                                >
+                                    <label>Attach Image (Optional)</label>
+                                    <div
+                                        class="upload-zone"
+                                        id="image-upload-zone"
+                                        style="
+                                            padding: 1.5rem 1rem;
+                                            border-style: dotted;
+                                            gap: 0.4rem;
+                                        "
+                                    >
+                                        <i
+                                            class="fa-solid fa-image upload-icon"
+                                            style="font-size: 1.8rem"
+                                        ></i>
+                                        <p
+                                            class="triggers-info"
+                                            style="
+                                                font-size: 0.8rem;
+                                                font-weight: 500;
+                                            "
+                                        >
+                                            Click to select or drop an image
+                                        </p>
+                                        <input
+                                            type="file"
+                                            id="bulk-image-input"
+                                            accept="image/*"
+                                            style="display: none"
+                                        />
+                                    </div>
+                                    <div
+                                        id="image-preview-container"
+                                        style="
+                                            display: none;
+                                            position: relative;
+                                            margin-top: 0.8rem;
+                                            text-align: center;
+                                            border: 1px solid var(--card-border);
+                                            border-radius: 8px;
+                                            padding: 0.4rem;
+                                            background: rgba(0, 0, 0, 0.2);
+                                        "
+                                    >
+                                        <img
+                                            id="image-preview"
+                                            src=""
+                                            style="
+                                                max-height: 120px;
+                                                max-width: 100%;
+                                                border-radius: 6px;
+                                                object-fit: contain;
+                                            "
+                                        />
+                                        <button
+                                            id="btn-remove-image"
+                                            class="btn btn-danger"
+                                            style="
+                                                position: absolute;
+                                                top: 0.5rem;
+                                                right: 0.5rem;
+                                                padding: 0.2rem 0.5rem;
+                                                font-size: 0.75rem;
+                                                border-radius: 4px;
+                                            "
+                                        >
+                                            <i class="fa-solid fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="slider-group">
+                                    <div class="slider-header">
+                                        <span>Delay between messages</span>
+                                        <span id="delay-value-display"
+                                            >5 seconds</span
+                                        >
+                                    </div>
+                                    <input
+                                        type="range"
+                                        id="bulk-delay-input"
+                                        min="2"
+                                        max="180"
+                                        value="5"
+                                    />
+                                </div>
+
+                                <div class="warning-banner">
+                                    <i
+                                        class="fa-solid fa-triangle-exclamation"
+                                        style="margin-top: 0.15rem"
+                                    ></i>
+                                    <span
+                                        ><strong
+                                            >Anti-Ban Delay Warning:</strong
+                                        >
+                                        We recommend a delay of at least 5-10
+                                        seconds between messages to protect your
+                                        account from being flagged by
+                                        WhatsApp.</span
+                                    >
+                                </div>
+
+                                <div
+                                    style="
+                                        display: flex;
+                                        gap: 1rem;
+                                        margin-top: 0.5rem;
+                                    "
+                                >
+                                    <button
+                                        class="btn btn-primary"
+                                        id="btn-start-bulk"
+                                        style="flex: 1"
+                                        disabled
+                                    >
+                                        <i class="fa-solid fa-paper-plane"></i>
+                                        Start Bulk Sending
+                                    </button>
+                                    <button
+                                        class="btn"
+                                        id="btn-pause-bulk"
+                                        style="
+                                            display: none;
+                                            flex: 1;
+                                            background: linear-gradient(
+                                                135deg,
+                                                #f59e0b 0%,
+                                                #d97706 100%
+                                            );
+                                            color: #fff;
+                                            border: none;
+                                            font-weight: 600;
+                                        "
+                                    >
+                                        <i class="fa-solid fa-pause"></i>
+                                        Pause Sending
+                                    </button>
+                                    <button
+                                        class="btn btn-primary"
+                                        id="btn-resume-bulk"
+                                        style="display: none; flex: 1"
+                                    >
+                                        <i class="fa-solid fa-play"></i>
+                                        Resume Sending
+                                    </button>
+                                    <button
+                                        class="btn btn-danger"
+                                        id="btn-cancel-bulk"
+                                        style="display: none; flex: 1"
+                                    >
+                                        <i class="fa-solid fa-stop"></i>
+                                        Stop Sending
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Log & progress panel -->
+                    <div
+                        style="display: flex; flex-direction: column; gap: 2rem"
+                    >
+                        <div
+                            class="card"
+                            style="
+                                flex: 1;
+                                display: flex;
+                                flex-direction: column;
+                                gap: 1.5rem;
+                            "
+                        >
+                            <div class="card-title">
+                                <div class="title-left">
+                                    <i class="fa-solid fa-chart-line"></i>
+                                    <h2>Sending Progress</h2>
+                                </div>
+                            </div>
+
+                            <div class="progress-container">
+                                <div class="progress-stats">
+                                    <span style="color: var(--text-muted)"
+                                        >Progress</span
+                                    >
+                                    <span id="bulk-progress-text"
+                                        >0% (0 / 0)</span
+                                    >
+                                </div>
+                                <div class="progress-bar-bg">
+                                    <div
+                                        class="progress-bar-fill"
+                                        id="bulk-progress-bar"
+                                    ></div>
+                                </div>
+                            </div>
+
+                            <div class="bulk-stats-grid">
+                                <div class="stat-card">
+                                    <div class="stat-label">Total</div>
+                                    <div
+                                        class="stat-value stat-total"
+                                        id="bulk-stat-total"
+                                    >
+                                        0
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">Sent</div>
+                                    <div
+                                        class="stat-value stat-success"
+                                        id="bulk-stat-success"
+                                    >
+                                        0
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-label">Failed</div>
+                                    <div
+                                        class="stat-value stat-fail"
+                                        id="bulk-stat-fail"
+                                    >
+                                        0
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Countdown ETA Widget (Initially hidden) -->
+                            <div
+                                class="eta-timer-widget"
+                                id="bulk-countdown-widget"
+                                style="display: none"
+                            >
+                                <span
+                                    ><i
+                                        class="fa-solid fa-hourglass-half fa-spin"
+                                    ></i>
+                                    Next Message Dispatch</span
+                                >
+                                <span id="bulk-countdown-text">-- seconds</span>
+                            </div>
+
+                            <div
+                                class="card-title"
+                                style="
+                                    border-bottom: 1px solid var(--card-border);
+                                    padding-bottom: 0.5rem;
+                                    margin-top: 1rem;
+                                "
+                            >
+                                <div class="title-left">
+                                    <i class="fa-solid fa-terminal"></i>
+                                    <h3>Live Bulk Send Log</h3>
+                                </div>
+                            </div>
+
+                            <!-- Log filters -->
+                            <div class="log-filters">
+                                <button
+                                    class="btn-filter active"
+                                    data-status-filter="all"
+                                >
+                                    All Logs
+                                </button>
+                                <button
+                                    class="btn-filter"
+                                    data-status-filter="success"
+                                >
+                                    <i
+                                        class="fa-solid fa-circle-check"
+                                        style="color: var(--accent-green)"
+                                    ></i>
+                                    Success
+                                </button>
+                                <button
+                                    class="btn-filter"
+                                    data-status-filter="failed"
+                                >
+                                    <i
+                                        class="fa-solid fa-circle-xmark"
+                                        style="color: var(--danger)"
+                                    ></i>
+                                    Failed
+                                </button>
+                            </div>
+                            <div
+                                class="log-console log-console-bulk"
+                                id="bulk-log-console"
+                                style="flex: 1; min-height: 250px"
+                            >
+                                <div class="empty-log" id="bulk-empty-log">
+                                    <i class="fa-solid fa-clock"></i> Bulk
+                                    messaging task is inactive
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p>
+                &copy; 2026 Small Business Solution Pakistan. Developed &
+                Automated successfully.
+            </p>
+        </footer>
+
+        <!-- Socket.io client script -->
+        <script src="/socket.io/socket.io.js"></script>
+        <script>
+            const socket = io();
+
+            // DOM Elements
+            const statusBadge = document.getElementById('status-badge');
+            const statusText = document.getElementById('status-text');
+            const activityText = document.getElementById('activity-text');
+
+            const connectingState = document.getElementById('connecting-state');
+            const qrState = document.getElementById('qr-state');
+            const readyState =
+                document.getElementById('readyState') ||
+                document.getElementById('ready-state');
+
+            const qrImage = document.getElementById('qr-image');
+
+            const userName = document.getElementById('user-name');
+            const userPhone = document.getElementById('user-phone');
+            const userPlatform = document.getElementById('user-platform');
+            const avatarInitials = document.getElementById('avatar-initials');
+            const logoutBtn = document.getElementById('logout-btn');
+
+            const logConsole = document.getElementById('log-console');
+            const emptyLog = document.getElementById('empty-log');
+
+            // Menu Editor Elements
+            const editorList = document.getElementById('editor-list');
+            const formOptId = document.getElementById('form-opt-id');
+            const formOptKeyword = document.getElementById('form-opt-keyword');
+            const formOptTitle = document.getElementById('form-opt-title');
+            const formOptSubtitle =
+                document.getElementById('form-opt-subtitle');
+            const formOptReply = document.getElementById('form-opt-reply');
+            const btnSaveItem = document.getElementById('btn-save-item');
+            const btnDeleteItem = document.getElementById('btn-delete-item');
+            const btnAddOption = document.getElementById('btn-add-option');
+            const previewBubbleWelcome = document.getElementById(
+                'preview-bubble-welcome',
+            );
+
+            // Leads elements
+            const leadsTableBody = document.getElementById('leads-table-body');
+            const clearLeadsBtn = document.getElementById('clear-leads-btn');
+
+            // View switching tabs
+            const tabChatbot = document.getElementById('tab-chatbot');
+            const tabBulk = document.getElementById('tab-bulk');
+            const viewChatbot = document.getElementById('view-chatbot');
+            const viewBulk = document.getElementById('view-bulk');
+
+            // Triggers Elements
+            const triggersList = document.getElementById('triggers-list');
+            const newTriggerInput =
+                document.getElementById('new-trigger-input');
+            const btnAddTrigger = document.getElementById('btn-add-trigger');
+
+            // Bulk Sender Elements
+            const uploadZone = document.getElementById('upload-zone');
+            const excelFileInput = document.getElementById('excel-file-input');
+            const excelFileDetails =
+                document.getElementById('excel-file-details');
+            const excelFileName = document.getElementById('excel-file-name');
+            const excelColumnSelect = document.getElementById(
+                'excel-column-select',
+            );
+
+            const bulkMessageTemplate = document.getElementById(
+                'bulk-message-template',
+            );
+            const bulkDelayInput = document.getElementById('bulk-delay-input');
+            const delayValueDisplay = document.getElementById(
+                'delay-value-display',
+            );
+
+            const btnStartBulk = document.getElementById('btn-start-bulk');
+            const btnPauseBulk = document.getElementById('btn-pause-bulk');
+            const btnResumeBulk = document.getElementById('btn-resume-bulk');
+            const btnCancelBulk = document.getElementById('btn-cancel-bulk');
+
+            // Countdown ETA & Filter Elements
+            const bulkCountdownWidget = document.getElementById(
+                'bulk-countdown-widget',
+            );
+            const bulkCountdownText = document.getElementById(
+                'bulk-countdown-text',
+            );
+            const logFilterButtons = document.querySelectorAll(
+                '.log-filters .btn-filter',
+            );
+
+            const bulkProgressBar =
+                document.getElementById('bulk-progress-bar');
+            const bulkProgressText =
+                document.getElementById('bulk-progress-text');
+
+            const bulkStatTotal = document.getElementById('bulk-stat-total');
+            const bulkStatSuccess =
+                document.getElementById('bulk-stat-success');
+            const bulkStatFail = document.getElementById('bulk-stat-fail');
+
+            const bulkLogConsole = document.getElementById('bulk-log-console');
+            const bulkEmptyLog = document.getElementById('bulk-empty-log');
+
+            // Image Attachment Elements
+            const imageUploadZone =
+                document.getElementById('image-upload-zone');
+            const bulkImageInput = document.getElementById('bulk-image-input');
+            const imagePreviewContainer = document.getElementById(
+                'image-preview-container',
+            );
+            const imagePreview = document.getElementById('image-preview');
+            const btnRemoveImage = document.getElementById('btn-remove-image');
+
+            // Dynamic State
+            let localMenu = [];
+            let activeIndex = -1; // -1 for adding new
+            let localTriggers = [];
+            let parsedExcelData = null; // Stores parsed Excel rows
+            let attachedMedia = null; // Stores { filename, mimetype, data (base64) }
+            let bulkCountdownInterval = null; // Countdown setInterval ref
+            let bulkCountdownTimeLeft = 0; // Countdown current seconds remaining
+            let currentLogFilter = 'all'; // Current active log filter
+
+            // Helper: format whatsapp bold text to html bold
+            function formatWhatsappText(text) {
+                if (!text) return '';
+                // Escape html tags first
+                let clean = text
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+
+                // Replace *bold* with <strong>bold</strong>
+                clean = clean.replace(/\*(.*?)\*/g, '<strong>$1</strong>');
+                // Replace newlines with <br>
+                clean = clean.replace(/\n/g, '<br>');
+                return clean;
+            }
+
+            // Generate Live WhatsApp Welcome Menu Preview
+            function updateWelcomePreview() {
+                let maxId = 0;
+                localMenu.forEach((item) => {
+                    const numId = parseInt(item.id);
+                    if (!isNaN(numId) && numId > maxId) {
+                        maxId = numId;
+                    }
+                });
+                const contactId = maxId + 1;
+
+                let previewText =
+                    `🏢 *Small Business Solution* 🏢\n` +
+                    `Welcome to Small Business Solution. We help businesses in Pakistan grow, comply, and automate!\n\n` +
+                    `Please reply with the *number* or *keyword* to select a service:\n\n`;
+
+                const emojiMap = {
+                    1: '1️⃣',
+                    2: '2️⃣',
+                    3: '3️⃣',
+                    4: '4️⃣',
+                    5: '5️⃣',
+                    6: '6️⃣',
+                    7: '7️⃣',
+                    8: '8️⃣',
+                    9: '9️⃣',
+                    10: '🔟',
+                };
+
+                localMenu.forEach((item) => {
+                    const emoji = emojiMap[item.id] || '🔹';
+                    previewText += `${emoji} *${item.title}* - ${item.subtitle}\n`;
+                });
+
+                const contactEmoji = emojiMap[contactId] || '🔹';
+                previewText += `${contactEmoji} *CONTACT* - Contact our team / Request callback\n\n`;
+                previewText += `Type *menu* at any time to show these options.`;
+
+                previewBubbleWelcome.innerHTML =
+                    formatWhatsappText(previewText);
+            }
+
+            // Render Menu Editor items
+            function renderMenuEditorList() {
+                editorList.innerHTML = '';
+                localMenu.forEach((item, index) => {
+                    const optItem = document.createElement('div');
+                    optItem.className = `editor-list-item ${index === activeIndex ? 'active' : ''}`;
+                    optItem.innerHTML = `
+                    <div class="item-details">
+                        <span class="item-title">${item.title}</span>
+                        <span class="item-desc">${item.subtitle || ''}</span>
+                    </div>
+                    <span class="item-badge">Key: ${item.id}</span>
+                `;
+                    optItem.addEventListener('click', () =>
+                        selectMenuItem(index),
+                    );
+                    editorList.appendChild(optItem);
+                });
+
+                // Update live welcome menu preview too
+                updateWelcomePreview();
+            }
+
+            // Select item in list
+            function selectMenuItem(index) {
+                activeIndex = index;
+                renderMenuEditorList();
+
+                if (index === -1) {
+                    // Set form to blank/add mode
+                    formOptId.value = '';
+                    formOptId.disabled = false;
+                    formOptKeyword.value = '';
+                    formOptTitle.value = '';
+                    formOptSubtitle.value = '';
+                    formOptReply.value = '';
+                    btnDeleteItem.style.display = 'none';
+                } else {
+                    const item = localMenu[index];
+                    formOptId.value = item.id;
+                    formOptId.disabled = true; // Disable key edit to prevent duplicate index bugs
+                    formOptKeyword.value = item.keyword;
+                    formOptTitle.value = item.title;
+                    formOptSubtitle.value = item.subtitle;
+                    formOptReply.value = item.reply;
+                    btnDeleteItem.style.display = 'inline-flex';
+                }
+            }
+
+            // Form Submit: Save Item
+            document
+                .getElementById('editor-form')
+                .addEventListener('submit', () => {
+                    const newItem = {
+                        id: formOptId.value.trim(),
+                        keyword: formOptKeyword.value.trim().toLowerCase(),
+                        title: formOptTitle.value.trim(),
+                        subtitle: formOptSubtitle.value.trim(),
+                        reply: formOptReply.value,
+                    };
+
+                    if (activeIndex === -1) {
+                        // Verify duplicate key
+                        const duplicate = localMenu.find(
+                            (item) => item.id === newItem.id,
+                        );
+                        if (duplicate) {
+                            alert(
+                                `An option with Key "${newItem.id}" already exists! Please use a unique number key.`,
+                            );
+                            return;
+                        }
+                        localMenu.push(newItem);
+                        // Sort menu items by ID number numerically
+                        localMenu.sort(
+                            (a, b) => parseInt(a.id) - parseInt(b.id),
+                        );
+                        activeIndex = localMenu.findIndex(
+                            (item) => item.id === newItem.id,
+                        );
+                    } else {
+                        localMenu[activeIndex] = newItem;
+                    }
+
+                    // Emit to server
+                    socket.emit('save_menu', localMenu);
+                    renderMenuEditorList();
+                });
+
+            // Delete Item
+            btnDeleteItem.addEventListener('click', () => {
+                if (
+                    activeIndex !== -1 &&
+                    confirm('Are you sure you want to delete this menu option?')
+                ) {
+                    localMenu.splice(activeIndex, 1);
+                    socket.emit('save_menu', localMenu);
+                    selectMenuItem(-1);
+                }
+            });
+
+            // Add Option Click
+            btnAddOption.addEventListener('click', () => {
+                selectMenuItem(-1);
+            });
+
+            // Render trigger tags list
+            function renderTriggersList() {
+                triggersList.innerHTML = '';
+                if (localTriggers.length === 0) {
+                    triggersList.innerHTML =
+                        '<span style="color: var(--text-muted); font-size: 0.8rem; font-style: italic; width: 100%; text-align: center; margin: auto;">No triggers defined. Main menu cannot be triggered by users.</span>';
+                    return;
+                }
+                localTriggers.forEach((trigger, index) => {
+                    const tag = document.createElement('span');
+                    tag.className = 'trigger-tag';
+                    tag.innerHTML = `
+                    ${trigger}
+                    <span class="btn-remove-trigger" data-index="${index}"><i class="fa-solid fa-times"></i></span>
+                `;
+                    tag.querySelector('.btn-remove-trigger').addEventListener(
+                        'click',
+                        (e) => {
+                            e.stopPropagation();
+                            removeTrigger(index);
+                        },
+                    );
+                    triggersList.appendChild(tag);
+                });
+            }
+
+            // Add a trigger keyword
+            function addTrigger() {
+                const rawVal = newTriggerInput.value.trim().toLowerCase();
+                if (!rawVal) return;
+                if (localTriggers.includes(rawVal)) {
+                    alert(`"${rawVal}" is already registered as a trigger.`);
+                    return;
+                }
+                localTriggers.push(rawVal);
+                newTriggerInput.value = '';
+                socket.emit('save_triggers', localTriggers);
+                renderTriggersList();
+            }
+
+            // Remove a trigger keyword
+            function removeTrigger(index) {
+                localTriggers.splice(index, 1);
+                socket.emit('save_triggers', localTriggers);
+                renderTriggersList();
+            }
+
+            btnAddTrigger.addEventListener('click', addTrigger);
+            newTriggerInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    addTrigger();
+                }
+            });
+
+            // Render leads list
+            function renderLeadsList(leadsList) {
+                leadsTableBody.innerHTML = '';
+                if (leadsList.length === 0) {
+                    leadsTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--text-muted); font-style: italic;">
+                            No callback requests collected yet.
+                        </td>
+                    </tr>
+                `;
+                    return;
+                }
+
+                leadsList.forEach((lead) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                    <td>${lead.timestamp}</td>
+                    <td><strong>${lead.fromName}</strong></td>
+                    <td>+${lead.fromNum}</td>
+                    <td><span class="badge-lead">${lead.contactNo}</span></td>
+                    <td style="color: var(--accent-green);"><i class="fa-solid fa-circle-check"></i> Captured</td>
+                `;
+                    leadsTableBody.appendChild(tr);
+                });
+            }
+
+            // Socket listeners
+            socket.on('status_change', (data) => {
+                const status = data.status;
+                statusBadge.className = 'status-badge'; // Reset classes
+
+                if (status === 'disconnected') {
+                    statusBadge.classList.add('status-disconnected');
+                    statusText.innerText = 'Disconnected';
+
+                    connectingState.style.display = 'block';
+                    qrState.style.display = 'none';
+                    readyState.style.display = 'none';
+                } else if (status === 'connecting') {
+                    statusBadge.classList.add('status-connecting');
+                    statusText.innerText = 'Connecting';
+
+                    connectingState.style.display = 'block';
+                    qrState.style.display = 'none';
+                    readyState.style.display = 'none';
+                } else if (status === 'qr') {
+                    statusBadge.classList.add('status-qr');
+                    statusText.innerText = 'Ready to Scan';
+
+                    connectingState.style.display = 'none';
+                    readyState.style.display = 'none';
+                    qrState.style.display = 'block';
+                    if (data.qr) {
+                        qrImage.src = data.qr;
+                    }
+                } else if (status === 'authenticated') {
+                    statusBadge.classList.add('status-authenticated');
+                    statusText.innerText = 'Authenticated';
+
+                    connectingState.style.display = 'block';
+                    qrState.style.display = 'none';
+                    readyState.style.display = 'none';
+                } else if (status === 'ready') {
+                    statusBadge.classList.add('status-ready');
+                    statusText.innerText = 'Bot Online';
+
+                    connectingState.style.display = 'none';
+                    qrState.style.display = 'none';
+                    readyState.style.display = 'block';
+
+                    if (data.user) {
+                        userName.innerText =
+                            data.user.name || 'WhatsApp Business';
+                        userPhone.innerText = '+' + data.user.number;
+                        userPlatform.innerText =
+                            data.user.platform || 'WhatsApp Web';
+                        avatarInitials.innerText = (data.user.name || 'W')
+                            .charAt(0)
+                            .toUpperCase();
+                    }
+                }
+            });
+
+            socket.on('activity_update', (data) => {
+                activityText.innerText = data.activity;
+            });
+
+            socket.on('menu_config', (newMenu) => {
+                localMenu = newMenu;
+                renderMenuEditorList();
+                if (activeIndex === -1) selectMenuItem(-1);
+            });
+
+            socket.on('triggers_config', (newTriggers) => {
+                localTriggers = newTriggers;
+                renderTriggersList();
+            });
+
+            socket.on('leads_list', (leadsList) => {
+                renderLeadsList(leadsList);
+            });
+
+            socket.on('new_lead', (lead) => {
+                // Retrieve latest list or just re-insert
+                // We reload lists using state so it stays synced
+            });
+
+            // Live Chat message logging
+            socket.on('message_logged', (msg) => {
+                if (emptyLog) {
+                    emptyLog.remove();
+                }
+
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                logEntry.innerHTML = `
+                <div class="log-header">
+                    <span class="log-sender"><i class="fa-solid fa-user-circle"></i> ${msg.fromName} (+${msg.fromNum})</span>
+                    <span>${msg.timestamp}</span>
+                </div>
+                <div class="log-message">"${msg.body}"</div>
+                <div class="log-response">${msg.service}</div>
+            `;
+
+                logConsole.appendChild(logEntry);
+                logConsole.scrollTop = logConsole.scrollHeight;
+            });
+
+            // Trigger manual session logout
+            logoutBtn.addEventListener('click', () => {
+                if (
+                    confirm(
+                        'Are you sure you want to disconnect your WhatsApp account? This will log out the bot and let you scan a new one.',
+                    )
+                ) {
+                    socket.emit('logout');
+                }
+            });
+
+            // Clear leads list
+            clearLeadsBtn.addEventListener('click', () => {
+                if (
+                    confirm(
+                        'Are you sure you want to clear all collected callback request leads?',
+                    )
+                ) {
+                    socket.emit('clear_leads');
+                }
+            });
+
+            // View switching event listeners
+            tabChatbot.addEventListener('click', () => {
+                tabChatbot.classList.add('active');
+                tabBulk.classList.remove('active');
+                viewChatbot.classList.add('active');
+                viewBulk.classList.remove('active');
+            });
+
+            tabBulk.addEventListener('click', () => {
+                tabBulk.classList.add('active');
+                tabChatbot.classList.remove('active');
+                viewBulk.classList.add('active');
+                viewChatbot.classList.remove('active');
+            });
+
+            // Drag and drop events for Excel upload
+            uploadZone.addEventListener('click', () => excelFileInput.click());
+
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('dragover');
+            });
+
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('dragover');
+            });
+
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    handleExcelFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            excelFileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleExcelFile(e.target.files[0]);
+                }
+            });
+
+            // Format seconds into minutes/seconds string
+            function formatDelayValue(seconds) {
+                if (seconds < 60) {
+                    return `${seconds} seconds`;
+                } else {
+                    const mins = Math.floor(seconds / 60);
+                    const secs = seconds % 60;
+                    return secs > 0
+                        ? `${mins} min ${secs} sec`
+                        : `${mins} minute${mins > 1 ? 's' : ''}`;
+                }
+            }
+
+            // Update delay slider display value
+            bulkDelayInput.addEventListener('input', (e) => {
+                delayValueDisplay.innerText = formatDelayValue(
+                    parseInt(e.target.value),
+                );
+            });
+
+            // Image Upload Zone click & drag events
+            imageUploadZone.addEventListener('click', () =>
+                bulkImageInput.click(),
+            );
+
+            imageUploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                imageUploadZone.style.borderColor = 'var(--accent-green)';
+            });
+
+            imageUploadZone.addEventListener('dragleave', () => {
+                imageUploadZone.style.borderColor = '';
+            });
+
+            imageUploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                imageUploadZone.style.borderColor = '';
+                if (e.dataTransfer.files.length > 0) {
+                    handleImageFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            bulkImageInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleImageFile(e.target.files[0]);
+                }
+            });
+
+            btnRemoveImage.addEventListener('click', (e) => {
+                e.stopPropagation(); // prevent triggering zone click
+                attachedMedia = null;
+                bulkImageInput.value = '';
+                imagePreview.src = '';
+                imagePreviewContainer.style.display = 'none';
+                imageUploadZone.style.display = 'flex';
+            });
+
+            // Convert selected image to base64 media object
+            function handleImageFile(file) {
+                if (!file.type.startsWith('image/')) {
+                    alert('Please select a valid image file.');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const base64Data = e.target.result.split(',')[1]; // strip "data:image/png;base64," header
+                    attachedMedia = {
+                        filename: file.name,
+                        mimetype: file.type,
+                        data: base64Data,
+                    };
+
+                    // Show image preview
+                    imagePreview.src = e.target.result;
+                    imagePreviewContainer.style.display = 'block';
+                    imageUploadZone.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+
+            // Handle parsing Excel, CSV, or Text list
+            function handleExcelFile(file) {
+                const reader = new FileReader();
+                const isTextFile = file.name.toLowerCase().endsWith('.txt');
+                const isCsvFile = file.name.toLowerCase().endsWith('.csv');
+
+                reader.onload = function (e) {
+                    try {
+                        let rows = [];
+                        let columns = [];
+
+                        if (isTextFile) {
+                            const textContent = e.target.result;
+                            // Split by newlines, trim, and filter empty lines
+                            const lines = textContent
+                                .split(/\r?\n/)
+                                .map((line) => line.trim())
+                                .filter(Boolean);
+                            if (lines.length === 0) {
+                                alert('The selected Text file is empty.');
+                                return;
+                            }
+                            // Convert to fake row format so the rest of the flow is seamless
+                            rows = lines.map((num) => ({
+                                'Phone Number': num,
+                            }));
+                            columns = ['Phone Number'];
+                        } else if (isCsvFile) {
+                            const textContent = e.target.result;
+                            const lines = textContent
+                                .split(/\r?\n/)
+                                .map((line) => line.trim())
+                                .filter(Boolean);
+                            if (lines.length === 0) {
+                                alert('The selected CSV file is empty.');
+                                return;
+                            }
+
+                            // Check if first line is purely numeric (meaning single column list without header)
+                            const isPureNumericList = /^\d+$/.test(lines[0]);
+
+                            if (isPureNumericList) {
+                                rows = lines.map((num) => ({
+                                    'Phone Number': num,
+                                }));
+                                columns = ['Phone Number'];
+                            } else {
+                                // Parse CSV via SheetJS string mode
+                                const workbook = XLSX.read(textContent, {
+                                    type: 'string',
+                                });
+                                const firstSheetName = workbook.SheetNames[0];
+                                const worksheet =
+                                    workbook.Sheets[firstSheetName];
+                                rows = XLSX.utils.sheet_to_json(worksheet, {
+                                    defval: '',
+                                });
+                                if (rows.length === 0) {
+                                    alert('The selected CSV file is empty.');
+                                    return;
+                                }
+                                columns = Object.keys(rows[0]);
+                            }
+                        } else {
+                            const data = new Uint8Array(e.target.result);
+                            const workbook = XLSX.read(data, { type: 'array' });
+
+                            // Get first sheet
+                            const firstSheetName = workbook.SheetNames[0];
+                            const worksheet = workbook.Sheets[firstSheetName];
+
+                            // Parse as JSON rows
+                            rows = XLSX.utils.sheet_to_json(worksheet, {
+                                defval: '',
+                            });
+                            if (rows.length === 0) {
+                                alert('The selected Excel file is empty.');
+                                return;
+                            }
+                            columns = Object.keys(rows[0]);
+                        }
+
+                        parsedExcelData = rows;
+
+                        // Populate column dropdown selector
+                        excelColumnSelect.innerHTML = '';
+                        columns.forEach((col) => {
+                            const option = document.createElement('option');
+                            option.value = col;
+                            option.innerText = col;
+                            excelColumnSelect.appendChild(option);
+                        });
+
+                        // Show details card
+                        excelFileName.innerText = file.name;
+                        excelFileDetails.style.display = 'flex';
+                        uploadZone.style.padding = '1rem';
+
+                        // Update UI stats
+                        bulkStatTotal.innerText = rows.length;
+
+                        validateBulkForm();
+                    } catch (err) {
+                        alert(
+                            'Failed to parse file. Ensure it is a valid format (.xlsx, .xls, .csv, .txt).',
+                        );
+                        console.error(err);
+                    }
+                };
+
+                if (isTextFile || isCsvFile) {
+                    reader.readAsText(file);
+                } else {
+                    reader.readAsArrayBuffer(file);
+                }
+            }
+
+            // Form validation check
+            function validateBulkForm() {
+                const hasFile = parsedExcelData !== null;
+                const hasMessage = bulkMessageTemplate.value.trim().length > 0;
+                btnStartBulk.disabled = !(hasFile && hasMessage);
+            }
+
+            bulkMessageTemplate.addEventListener('input', validateBulkForm);
+
+            // Start bulk sending loop
+            btnStartBulk.addEventListener('click', () => {
+                if (!parsedExcelData || parsedExcelData.length === 0) return;
+                const messageTemplate = bulkMessageTemplate.value;
+                const column = excelColumnSelect.value;
+                const delay = parseInt(bulkDelayInput.value);
+
+                // Extract numbers list
+                const numbers = parsedExcelData
+                    .map((row) => row[column].toString().trim())
+                    .filter(Boolean);
+                if (numbers.length === 0) {
+                    alert('No phone numbers found in the selected column.');
+                    return;
+                }
+
+                // Disable controls
+                excelFileInput.disabled = true;
+                excelColumnSelect.disabled = true;
+                bulkMessageTemplate.disabled = true;
+                bulkDelayInput.disabled = true;
+                imageUploadZone.style.pointerEvents = 'none';
+                imageUploadZone.style.opacity = '0.5';
+                if (btnRemoveImage) btnRemoveImage.style.display = 'none';
+
+                btnStartBulk.style.display = 'none';
+                btnPauseBulk.style.display = 'inline-flex';
+                btnResumeBulk.style.display = 'none';
+                btnCancelBulk.style.display = 'inline-flex';
+
+                // Clear and reset logs and progress
+                bulkEmptyLog.style.display = 'none';
+                bulkLogConsole.innerHTML =
+                    '<div class="log-entry" data-status="info" style="border-left-color: var(--accent-gold);"><div class="log-message">🔄 Initializing bulk message queue to ' +
+                    numbers.length +
+                    ' contacts...</div></div>';
+
+                bulkProgressBar.style.width = '0%';
+                bulkProgressText.innerText = '0% (0 / ' + numbers.length + ')';
+
+                bulkStatSuccess.innerText = '0';
+                bulkStatFail.innerText = '0';
+
+                // Reset filter to All
+                logFilterButtons.forEach((btn) =>
+                    btn.classList.remove('active'),
+                );
+                logFilterButtons[0].classList.add('active');
+                currentLogFilter = 'all';
+
+                // Send event to server
+                socket.emit('start_bulk_send', {
+                    numbers: numbers,
+                    message: messageTemplate,
+                    delaySeconds: delay,
+                    media: attachedMedia,
+                });
+            });
+
+            // Pause bulk sending
+            btnPauseBulk.addEventListener('click', () => {
+                socket.emit('pause_bulk_send');
+            });
+
+            // Resume bulk sending
+            btnResumeBulk.addEventListener('click', () => {
+                socket.emit('resume_bulk_send');
+            });
+
+            // Cancel/stop bulk sending loop
+            btnCancelBulk.addEventListener('click', () => {
+                if (
+                    confirm(
+                        'Are you sure you want to stop the bulk messaging job?',
+                    )
+                ) {
+                    socket.emit('cancel_bulk_send');
+                }
+            });
+
+            // Restore UI helper
+            function restoreBulkUI() {
+                excelFileInput.disabled = false;
+                excelColumnSelect.disabled = false;
+                bulkMessageTemplate.disabled = false;
+                bulkDelayInput.disabled = false;
+                imageUploadZone.style.pointerEvents = 'auto';
+                imageUploadZone.style.opacity = '1';
+                if (btnRemoveImage)
+                    btnRemoveImage.style.display = 'inline-flex';
+
+                btnStartBulk.style.display = 'inline-flex';
+                btnPauseBulk.style.display = 'none';
+                btnResumeBulk.style.display = 'none';
+                btnCancelBulk.style.display = 'none';
+                stopCountdown();
+            }
+
+            // Countdown functions
+            function startCountdown(seconds) {
+                clearInterval(bulkCountdownInterval);
+                bulkCountdownTimeLeft = seconds;
+                bulkCountdownWidget.classList.remove('paused');
+                bulkCountdownWidget.style.display = 'flex';
+                bulkCountdownText.innerText = `${bulkCountdownTimeLeft} seconds`;
+
+                bulkCountdownInterval = setInterval(() => {
+                    bulkCountdownTimeLeft--;
+                    if (bulkCountdownTimeLeft <= 0) {
+                        clearInterval(bulkCountdownInterval);
+                        bulkCountdownWidget.style.display = 'none';
+                    } else {
+                        bulkCountdownText.innerText = `${bulkCountdownTimeLeft} seconds`;
+                    }
+                }, 1000);
+            }
+
+            function stopCountdown() {
+                clearInterval(bulkCountdownInterval);
+                bulkCountdownWidget.style.display = 'none';
+            }
+
+            function pauseCountdown() {
+                clearInterval(bulkCountdownInterval);
+                bulkCountdownWidget.classList.add('paused');
+                bulkCountdownText.innerText = 'Paused';
+            }
+
+            // Filter function for logs console
+            function applyLogEntryFilter(logElement) {
+                const status = logElement.getAttribute('data-status');
+                if (currentLogFilter === 'all') {
+                    logElement.style.display = 'flex';
+                } else if (
+                    currentLogFilter === 'success' &&
+                    status === 'success'
+                ) {
+                    logElement.style.display = 'flex';
+                } else if (
+                    currentLogFilter === 'failed' &&
+                    status === 'failed'
+                ) {
+                    logElement.style.display = 'flex';
+                } else {
+                    logElement.style.display = 'none';
+                }
+            }
+
+            // Log Filters click triggers
+            logFilterButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    logFilterButtons.forEach((b) =>
+                        b.classList.remove('active'),
+                    );
+                    btn.classList.add('active');
+                    currentLogFilter = btn.getAttribute('data-status-filter');
+
+                    const entries =
+                        bulkLogConsole.querySelectorAll('.log-entry');
+                    entries.forEach((entry) => applyLogEntryFilter(entry));
+                });
+            });
+
+            // Socket listeners for bulk message queue progress
+            socket.on('bulk_progress', (data) => {
+                // Stop ETA countdown since we are currently dispatching
+                stopCountdown();
+
+                // Update stats and progress bar
+                bulkStatSuccess.innerText = data.successCount;
+                bulkStatFail.innerText = data.failCount;
+                bulkStatTotal.innerText = data.total;
+
+                const percent = Math.round((data.current / data.total) * 100);
+                bulkProgressBar.style.width = percent + '%';
+                bulkProgressText.innerText = `${percent}% (${data.current} / ${data.total})`;
+
+                // Add log entry to progress logger console
+                const log = document.createElement('div');
+                log.className = 'log-entry';
+
+                const timestamp = new Date().toLocaleTimeString();
+
+                if (data.status === 'success') {
+                    log.setAttribute('data-status', 'success');
+                    log.style.borderLeftColor = 'var(--accent-green)';
+                    log.innerHTML = `
+                        <div class="log-header">
+                            <span class="log-sender" style="color: var(--accent-green);"><i class="fa-solid fa-circle-check"></i> SUCCESS</span>
+                            <span>${timestamp}</span>
+                        </div>
+                        <div class="log-message">Sent successfully to <strong>+${data.number}</strong></div>
+                    `;
+                } else {
+                    log.setAttribute('data-status', 'failed');
+                    log.style.borderLeftColor = 'var(--danger)';
+                    log.innerHTML = `
+                        <div class="log-header">
+                            <span class="log-sender" style="color: var(--danger);"><i class="fa-solid fa-circle-xmark"></i> FAILED</span>
+                            <span>${timestamp}</span>
+                        </div>
+                        <div class="log-message">Failed to send to <strong>+${data.number}</strong>: ${data.error || 'Unknown error'}</div>
+                    `;
+                }
+
+                applyLogEntryFilter(log);
+                bulkLogConsole.appendChild(log);
+                bulkLogConsole.scrollTop = bulkLogConsole.scrollHeight;
+            });
+
+            socket.on('bulk_log_message', (data) => {
+                const log = document.createElement('div');
+                log.className = 'log-entry';
+                log.setAttribute('data-status', 'info');
+                log.style.borderLeftColor = 'var(--accent-gold)';
+                log.innerHTML = `
+                    <div class="log-header">
+                        <span class="log-sender" style="color: var(--accent-gold);"><i class="fa-solid fa-circle-info"></i> INFO</span>
+                        <span>${new Date().toLocaleTimeString()}</span>
+                    </div>
+                    <div class="log-message">${data.message}</div>
+                `;
+                applyLogEntryFilter(log);
+                bulkLogConsole.appendChild(log);
+                bulkLogConsole.scrollTop = bulkLogConsole.scrollHeight;
+            });
+
+            socket.on('bulk_next_send_eta', (data) => {
+                startCountdown(data.delaySeconds);
+            });
+
+            socket.on('bulk_paused', () => {
+                btnPauseBulk.style.display = 'none';
+                btnResumeBulk.style.display = 'inline-flex';
+                btnCancelBulk.style.display = 'inline-flex';
+                pauseCountdown();
+            });
+
+            socket.on('bulk_resumed', () => {
+                btnPauseBulk.style.display = 'inline-flex';
+                btnResumeBulk.style.display = 'none';
+                btnCancelBulk.style.display = 'inline-flex';
+                // Countdown will resume once bulk_next_send_eta is received
+            });
+
+            socket.on('bulk_finished', (data) => {
+                restoreBulkUI();
+
+                const log = document.createElement('div');
+                log.className = 'log-entry';
+                log.setAttribute('data-status', 'info');
+                log.style.borderLeftColor = 'var(--accent-green)';
+                log.innerHTML = `
+                    <div class="log-header">
+                        <span class="log-sender" style="color: var(--accent-green);"><i class="fa-solid fa-flag-checkered"></i> BULK COMPLETED</span>
+                        <span>${new Date().toLocaleTimeString()}</span>
+                    </div>
+                    <div class="log-message">Completed. Success: ${data.successCount}, Failed: ${data.failCount} of ${data.total}</div>
+                `;
+                applyLogEntryFilter(log);
+                bulkLogConsole.appendChild(log);
+                bulkLogConsole.scrollTop = bulkLogConsole.scrollHeight;
+            });
+        </script>
+    </body>
+</html>
